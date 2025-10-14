@@ -1,4 +1,4 @@
-from neo4j_driver.neo4j_repo import Neo4jRepository
+from db.api.Neo4jRepository import Neo4jRepository
 
 
 class OntologyRepository:
@@ -64,12 +64,12 @@ class OntologyRepository:
 
     def add_class_attribute(self, class_uri: str, title: str):
         prop_node = self.neo_repo.create_node(["DatatypeProperty"], {"title": title})
-        self.neo_repo.create_arc(class_uri, prop_node["uri"], "DOMAIN")
+        self.neo_repo.create_arc(prop_node["uri"], class_uri, "DOMAIN")
         return prop_node
 
     def delete_class_attribute(self, class_uri: str, title: str):
         query = """
-            MATCH (c:Class {uri:$uri})-[:DOMAIN]->(p:DatatypeProperty {title:$title})
+            MATCH (p:DatatypeProperty {title:$title})-[:DOMAIN]->(c:Class {uri:$uri})
             DETACH DELETE p
         """
         self.neo_repo.run_custom_query(query, {"uri": class_uri, "title": title})
@@ -90,8 +90,8 @@ class OntologyRepository:
     def collect_signature(self, class_uri: str):
         query = """
             MATCH (c:Class {uri:$uri})
-            OPTIONAL MATCH (c)-[:DOMAIN]->(dp:DatatypeProperty)
-            OPTIONAL MATCH (c)-[:DOMAIN]->(op:ObjectProperty)-[:RANGE]->(rc:Class)
+            OPTIONAL MATCH (dp:DatatypeProperty)-[:DOMAIN]->(c)
+            OPTIONAL MATCH (c)<-[:DOMAIN]-(op:ObjectProperty)-[:RANGE]->(rc:Class)
             WITH collect(distinct {title: dp.title, kind:'datatype'}) as dprops,
                  collect(distinct {title: op.title, kind:'object', range_title: rc.title, range_uri: rc.uri}) as oprops
             RETURN dprops, oprops

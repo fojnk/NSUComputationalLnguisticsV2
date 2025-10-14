@@ -106,15 +106,19 @@ class Neo4jRepository:
         if uris:
             cypher = """
                 MATCH (a) WHERE a.uri IN $uris
-                OPTIONAL MATCH (a)-[r]->()
-                RETURN a, collect(r) AS arcs
+                OPTIONAL MATCH (a)-[r1]->()
+                OPTIONAL MATCH (a)<-[r2]-()
+                WITH a, collect(r1) + collect(r2) AS arcs
+                RETURN a, arcs
             """
             result = session.run(cypher, uris=uris)
         else:
             cypher = """
                 MATCH (a)
-                OPTIONAL MATCH (a)-[r]->()
-                RETURN a, collect(r) AS arcs
+                OPTIONAL MATCH (a)-[r1]->()
+                OPTIONAL MATCH (a)<-[r2]-()
+                WITH a, collect(r1) + collect(r2) AS arcs
+                RETURN a, arcs
             """
             result = session.run(cypher)
 
