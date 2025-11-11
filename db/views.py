@@ -102,7 +102,7 @@ def createText(request):
         description=data.get("description"),
         text=data.get("text"),
         corpus_id=data.get("corpus_id"),
-        has_translation_id=data.get("has_translation")
+        has_translation=data.get("has_translation")
     )
     return Response(result)
 

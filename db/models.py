@@ -27,6 +27,7 @@ class Text(models.Model):
         blank=True,
         related_name='translations'
     )
+    embedding = models.TextField(default="-")
 
     def __str__(self):
         return self.title

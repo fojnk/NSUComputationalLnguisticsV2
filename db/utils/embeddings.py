@@ -21,14 +21,14 @@ def get_chunks(text: str, max_words: int = 200) -> list[str]:
     return chunks
 
 
-def get_embeddings(texts: list[str]) -> list[np.ndarray]:
+def get_embeddings(texts: list[str]) -> str:
     """
     Получает эмбеддинги для списка текстов.
     :param texts: список строк
     :return: список numpy-векторов
     """
     embeddings = model.encode(texts, convert_to_numpy=True, normalize_embeddings=True)
-    return embeddings
+    return str(embeddings)
 
 
 def cos_compare(vec1: np.ndarray, vec2: np.ndarray) -> float:
