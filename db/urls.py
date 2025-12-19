@@ -1,5 +1,4 @@
 from django.urls import path
-from django.conf.urls import url
 
 from db.views import (
     getTest,
@@ -34,6 +33,13 @@ from db.views import (
     getObject,
     updateObject,
     deleteObject,
+
+    build_embeddings,
+    compare_embeddings,
+    chunk_text,
+
+    rag_ask,
+    rag_rebuild_index,
 )
 
 urlpatterns = [
@@ -72,4 +78,13 @@ urlpatterns = [
     path('ontology/object/', getObject, name='getObject'),
     path('ontology/object/update/', updateObject, name='updateObject'),
     path('ontology/object/delete/', deleteObject, name='deleteObject'),
+
+    # Embedding
+    path('embeddings/build/', build_embeddings, name='build_embeddings'),
+    path('embeddings/compare/', compare_embeddings, name='compare_embeddings'),
+    path('embeddings/chunk/', chunk_text, name='chunk_text'),
+
+    # RAG
+    path('rag/ask/', rag_ask, name='rag_ask'),
+    path('rag/rebuild-index/', rag_rebuild_index, name='rag_rebuild_index'),
 ]

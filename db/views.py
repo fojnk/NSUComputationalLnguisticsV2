@@ -1,15 +1,23 @@
-from django.shortcuts import render
-from django.http import StreamingHttpResponse, HttpResponseRedirect, HttpResponse
-from django.forms.models import model_to_dict
-from django.http import JsonResponse
-from django.views.decorators.csrf import csrf_exempt
-import json
 import datetime
+import json
+
+import numpy as np
 from django.db.models import Q
+from django.forms.models import model_to_dict
+from django.http import (
+    HttpResponse,
+    HttpResponseRedirect,
+    JsonResponse,
+    StreamingHttpResponse,
+)
+from django.shortcuts import render
+from django.views.decorators.csrf import csrf_exempt
 
 from .api.CorpusRepository import CorpusRepository
 from .api.TextRepository import TextRepository
 from .api.OntologyRepository import OntologyRepository
+from .api.RAGRepository import RAGRepository
+from .api.embedding_utils import cos_compare, get_chunks, get_embeddings
 from.onthology_namespace import *
 from .models import Test
 from core.settings import *
@@ -330,3 +338,100 @@ def deleteObject(request):
     result = repo.delete_object(object_uri)
     repo.close()
     return Response({"deleted": result})
+
+
+# -----------------------
+#  EMBEDDING API (ported from Linguistics/text_corpus_rep)
+# -----------------------
+
+@api_view(['POST'])
+@permission_classes((AllowAny,))
+def build_embeddings(request):
+    """
+    Получает текст(ы), возвращает эмбеддинги.
+    """
+    data = json.loads(request.body.decode('utf-8'))
+    texts = data.get("texts", [])
+    embeddings = get_embeddings(texts)
+    return Response({"embeddings": embeddings.tolist()})
+
+
+@api_view(['POST'])
+@permission_classes((AllowAny,))
+def compare_embeddings(request):
+    """
+    Сравнивает два эмбеддинга по косинусному сходству.
+    """
+    data = json.loads(request.body.decode('utf-8'))
+    emb1 = np.array(data["emb1"])
+    emb2 = np.array(data["emb2"])
+    similarity = cos_compare(emb1, emb2)
+    return Response({"similarity": similarity})
+
+
+@api_view(['POST'])
+@permission_classes((AllowAny,))
+def chunk_text(request):
+    """
+    Разбивает текст на чанки.
+    """
+    data = json.loads(request.body.decode('utf-8'))
+    text = data.get("text", "")
+    chunks = get_chunks(text)
+    return Response({"chunks": chunks})
+
+
+# -----------------------
+#  RAG API
+# -----------------------
+
+@api_view(['POST'])
+@permission_classes((AllowAny,))
+def rag_ask(request):
+    """
+    Отвечает на вопрос используя RAG систему.
+    
+    Body:
+        {
+            "question": "Ваш вопрос",
+            "n": 5,  # опционально, количество документов для первого поиска
+            "m": 3   # опционально, количество документов для второго поиска
+        }
+    """
+    try:
+        data = json.loads(request.body.decode('utf-8'))
+        question = data.get("question", "")
+        
+        if not question:
+            return Response({"error": "Вопрос не может быть пустым"}, status=400)
+        
+        n = data.get("n", 5)
+        m = data.get("m", 3)
+        
+        rag_repo = RAGRepository(DB_URI, DB_USER, DB_PASSWORD)
+        answer = rag_repo.ask_question(question, n=n, m=m)
+        rag_repo.close()
+        
+        return Response({"answer": answer, "question": question})
+    except Exception as e:
+        return Response({"error": str(e)}, status=500)
+
+
+@api_view(['POST'])
+@permission_classes((AllowAny,))
+def rag_rebuild_index(request):
+    """
+    Пересобирает индекс RAG системы.
+    Полезно после изменений в онтологии.
+    """
+    try:
+        rag_repo = RAGRepository(DB_URI, DB_USER, DB_PASSWORD)
+        index = rag_repo.get_or_build_index(force_rebuild=True)
+        rag_repo.close()
+        
+        return Response({
+            "message": "Индекс успешно пересобран",
+            "documents_count": len(index.get("meta", []))
+        })
+    except Exception as e:
+        return Response({"error": str(e)}, status=500)

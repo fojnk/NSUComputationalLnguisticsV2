@@ -130,9 +130,22 @@ class Neo4jRepository:
                 nodes_dict[node_uri] = self._extract_node(a)
                 nodes_dict[node_uri]["arcs"] = []
 
-            for rel in record["arcs"]:
-                if rel:
-                    nodes_dict[node_uri]["arcs"].append(self._extract_arc(rel))
+            arcs = record.get("arcs", [])
+            for rel in arcs:
+                if rel is not None:
+                    try:
+                        extracted_arc = self._extract_arc(rel)
+                        # Проверяем, что связь не дублируется
+                        arc_key = (extracted_arc.get("node_uri_from"), extracted_arc.get("node_uri_to"), extracted_arc.get("uri"))
+                        existing_arcs = nodes_dict[node_uri]["arcs"]
+                        if not any(
+                            (a.get("node_uri_from"), a.get("node_uri_to"), a.get("uri")) == arc_key
+                            for a in existing_arcs
+                        ):
+                            nodes_dict[node_uri]["arcs"].append(extracted_arc)
+                    except Exception as e:
+                        # Пропускаем некорректные связи
+                        continue
 
         return list(nodes_dict.values())
 

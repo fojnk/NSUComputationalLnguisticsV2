@@ -34,3 +34,9 @@ django-sendfile
 neo4j
 pyjwt
 legacy-cgi
+sentence-transformers
+scikit-learn
+transformers
+torch
+requests
+python-dotenv

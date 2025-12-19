@@ -18,7 +18,7 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 DB_URI = "neo4j://127.0.0.1:7687"
 DB_USER = "neo4j"
-DB_PASSWORD="1234"
+DB_PASSWORD="12345678"
 
 
 

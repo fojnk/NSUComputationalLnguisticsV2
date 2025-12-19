@@ -3,8 +3,26 @@ from db.api.Neo4jRepository import Neo4jRepository
 
 class OntologyRepository:
 
-    def __init__(self, neo_repo: Neo4jRepository):
-        self.neo_repo = neo_repo
+    def __init__(self, uri_or_repo, user=None, password=None):
+        """
+        Инициализация репозитория.
+        
+        Может принимать:
+        - Neo4jRepository: готовый экземпляр репозитория
+        - (uri, user, password): параметры подключения для создания нового репозитория
+        """
+        if isinstance(uri_or_repo, Neo4jRepository):
+            self.neo_repo = uri_or_repo
+            self._owns_repo = False
+        else:
+            # Создаем новый репозиторий
+            self.neo_repo = Neo4jRepository(uri_or_repo, user, password)
+            self._owns_repo = True
+    
+    def close(self):
+        """Закрывает соединение с базой данных, если репозиторий был создан здесь."""
+        if self._owns_repo and self.neo_repo:
+            self.neo_repo.close()
 
     def create_class(self, title: str, description: str, parent_uri: str = None):
         node = self.neo_repo.create_node(
